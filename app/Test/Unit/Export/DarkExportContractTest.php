@@ -210,16 +210,19 @@ class DarkExportContractTest extends TestCase
      * Every RPZ setting supplied via filters so header() never falls through
      * to Configure/the Server model - that fallback path is what makes
      * RPZExport infrastructure-bound in the generic contract suite.
+     *
+     * ns_alt is the exception: a request value has to be a hostname, so "no
+     * alternate name server" can only come from the instance setting.
      */
     private static function rpzOptions(string $policy = 'NXDOMAIN'): array
     {
+        Configure::write('Plugin.RPZ_ns_alt', '');
         return [
             'scope' => 'Attribute',
             'filters' => [
                 'policy' => $policy,
                 'walled_garden' => '10.0.0.1',
                 'ns' => 'ns1.example.com.',
-                'ns_alt' => '',
                 'email' => 'hostmaster.example.com.',
                 'serial' => '$date$time',
                 'refresh' => 3600,
@@ -231,7 +234,7 @@ class DarkExportContractTest extends TestCase
         ];
     }
 
-    public function testRpzHeaderNeverTouchesTheDatabaseWhenAllSettingsAreSuppliedByFilters(): void
+    public function testRpzHeaderNeverTouchesTheDatabaseWhenEverySettingIsSupplied(): void
     {
         $export = new RPZExport();
         $options = self::rpzOptions();
@@ -294,6 +297,21 @@ class DarkExportContractTest extends TestCase
         $this->assertStringContainsString('rpz-ip CNAME', $zone, 'the ip half of domain|ip must also land in the ip bucket');
     }
 
+    public function testRpzRequestValueThatIsNotAHostnameIsDiscarded(): void
+    {
+        // SPECIFICATION: a request value that could add a line to the zone
+        // file is replaced by the instance setting.
+        Configure::write('Plugin.RPZ_ns', 'ns.configured.example.com.');
+        $export = new RPZExport();
+        $options = self::rpzOptions();
+        $options['filters']['ns'] = "ns1.example.com.\nevil CNAME .";
+        $export->header($options);
+
+        $zone = $export->footer($options);
+        $this->assertStringContainsString('SOA ns.configured.example.com. ', $zone);
+        $this->assertStringNotContainsString('evil CNAME', $zone);
+    }
+
     public function testRpzInvalidPolicyFilterIsDiscarded(): void
     {
         // NOTE (not a confirmed defect): an invalid 'policy' filter is discarded by unset(),
@@ -341,7 +359,7 @@ class DarkExportContractTest extends TestCase
         $items = [self::broItem('ip-dst', '8.8.8.8'), self::broItem('domain', 'evil.example.com')];
         $orgs = [1 => 'TestOrg'];
 
-        $rules = $export->export($items, $orgs, 1, [], 'MISP-instance');
+        $rules = $export->export($items, $orgs, 1, 'MISP-instance');
 
         $this->assertIsArray($rules, 'BroExport::export() must return a consumable list of rules');
         $this->assertCount(2, $rules, 'one rule per mapped attribute type');
@@ -355,7 +373,7 @@ class DarkExportContractTest extends TestCase
         $items = [self::broItem('ip-dst', '8.8.8.8', 999)];
         $orgs = [1 => 'TestOrg']; // org 999 is not in the map
 
-        $rules = $export->export($items, $orgs, 1, [], 'MISP-instance');
+        $rules = $export->export($items, $orgs, 1, 'MISP-instance');
         $this->assertSame([], $rules, 'an item whose orgc is not in the supplied org map must be dropped, not fatal');
     }
 
@@ -365,18 +383,8 @@ class DarkExportContractTest extends TestCase
         $items = [self::broItem('text', 'irrelevant')];
         $orgs = [1 => 'TestOrg'];
 
-        $rules = $export->export($items, $orgs, 1, [], 'MISP-instance');
+        $rules = $export->export($items, $orgs, 1, 'MISP-instance');
         $this->assertSame([], $rules, 'a type with no Bro mapping must produce no rule');
-    }
-
-    public function testBroExportWhitelistSuppressesMatchingValues(): void
-    {
-        $export = new BroExport();
-        $items = [self::broItem('domain', 'internal.example.com')];
-        $orgs = [1 => 'TestOrg'];
-
-        $rules = $export->export($items, $orgs, 1, ['/internal\.example\.com/'], 'MISP-instance');
-        $this->assertSame([], $rules, 'a value matching the whitelist must be excluded from the export');
     }
 
     /**
@@ -400,35 +408,6 @@ class DarkExportContractTest extends TestCase
     {
         $export = new BroExport();
         $this->assertNull($export->handler(self::attribute(), self::rpzOptions()), 'handler() is a no-op for BroExport');
-    }
-
-    /**
-     * KNOWN-DEFECT: export() declares the optional $whitelist before the
-     * required $instanceString, which PHP 8 reports as
-     *
-     *   Deprecated: Optional parameter $whitelist declared before required
-     *   parameter $instanceString is implicitly treated as a required parameter
-     *
-     * on every load of the file. The substantive half is that $whitelist's
-     * default is then silently discarded - reflection reports all five
-     * parameters as required - so omitting the allowedlist raises
-     * ArgumentCountError instead of defaulting to array(). The signature
-     * promises something PHP does not deliver.
-     *
-     * Fixed upstream in PR #11015 by giving $instanceString a default. When
-     * that merges, isOptional() becomes true for both and this test should be
-     * inverted rather than deleted.
-     */
-    public function testBroExportSignatureSilentlyDiscardsTheWhitelistDefault(): void
-    {
-        $whitelist = (new ReflectionMethod(BroExport::class, 'export'))->getParameters()[3];
-
-        $this->assertSame('whitelist', $whitelist->getName(), 'guard against the parameter order changing under us');
-        $this->assertFalse(
-            $whitelist->isOptional(),
-            'PHP treats $whitelist as required despite its array() default, because a required ' .
-            'parameter follows it; if this now passes, PR #11015 has landed and the KNOWN-DEFECT is fixed'
-        );
     }
 
     /**

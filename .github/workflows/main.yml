@@ -409,6 +409,8 @@ jobs:
           # -c is required: the tests load their framework stubs from
           # app/Test/bootstrap.php, which only the config file wires up.
           sudo -u www-data ./app/Vendor/bin/phpunit --verbose -c app/phpunit.xml --testsuite unit
+          # Upstream's own tests in app/Test, in a process of their own.
+          sudo -u www-data ./app/Vendor/bin/phpunit --verbose -c app/phpunit-standalone.xml
 
       - name: Run offline unit tests
         run: |

@@ -682,11 +682,8 @@ class ConverterToolsTest extends TestCase
         $this->assertSame(array(0 => 0, 1 => 0, 2 => 0), $redisSection['errorsByLevel'], 'a deprecated (level 3) error must not be counted');
     }
 
-    public function testIsKnownTabAndHasGroups(): void
+    public function testHasGroups(): void
     {
-        $this->assertTrue(ServerSettingGroups::isKnownTab('Security'));
-        $this->assertFalse(ServerSettingGroups::isKnownTab('NotARealTab'));
-
         $this->assertTrue(ServerSettingGroups::hasGroups('Security'), 'Security has a static $groups entry');
         $this->assertTrue(ServerSettingGroups::hasGroups('Plugin'), 'Plugin is driven by $subGroupTabs instead');
         $this->assertFalse(ServerSettingGroups::hasGroups('correlations'), 'correlations has neither and falls back to a single flat list at the view layer');

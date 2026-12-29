@@ -15,6 +15,10 @@ MISP has three test layers. A behaviour is tested in the **highest-numbered laye
 cd app && composer install
 ./Vendor/bin/phpunit -c phpunit.xml --testsuite unit
 
+# layer 1, upstream's own tests: the files directly in app/Test bring their own
+# stubs or load real CakePHP classes, so they run without the stubs of app/Test/Unit
+./Vendor/bin/phpunit -c phpunit-standalone.xml
+
 # layer 1 with coverage
 ./Vendor/bin/phpunit -c phpunit.xml --testsuite unit --coverage-clover ../clover.xml
 

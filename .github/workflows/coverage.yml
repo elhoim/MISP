@@ -107,6 +107,8 @@ jobs:
           cd app
           ./Vendor/bin/phpunit -c phpunit.xml --testsuite unit \
             --coverage-clover ../clover.xml
+          ./Vendor/bin/phpunit -c phpunit-standalone.xml \
+            --coverage-clover ../clover-standalone.xml
 
       # -- live suite ------------------------------------------------------
       - name: Install and configure MISP
@@ -183,6 +185,7 @@ jobs:
           # and leave the ratchet inert.
           status=0
           python3 build/coverage/report.py clover.xml merged.json \
+            --extra-clover clover-standalone.xml \
             --json coverage-summary.json --min-union-lines "$MIN_UNION_LINES" \
             > coverage-report.txt || status=$?
           cat coverage-report.txt
@@ -205,6 +208,7 @@ jobs:
           name: coverage
           path: |
             clover.xml
+            clover-standalone.xml
             merged.json
             coverage-summary.json
             coverage-report.txt

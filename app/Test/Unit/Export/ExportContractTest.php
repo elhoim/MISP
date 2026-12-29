@@ -176,7 +176,9 @@ class ExportContractTest extends TestCase
                 continue;
             }
             $found++;
-            $out = $export->$method(self::options());
+            // XlsxExport::header() takes its options by reference.
+            $options = self::options();
+            $out = $export->$method($options);
             self::assertConsumable($out, sprintf('%s::%s()', $class, $method));
         }
         $this->assertGreaterThanOrEqual(

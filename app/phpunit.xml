@@ -5,8 +5,7 @@
          cacheResultFile="tmp/.phpunit.result.cache">
   <testsuites>
     <testsuite name="unit">
-      <directory suffix="Test.php">Test</directory>
-      <exclude>Test/Integration</exclude>
+      <directory suffix="Test.php">Test/Unit</directory>
     </testsuite>
     <testsuite name="integration">
       <directory suffix="Test.php">Test/Integration</directory>

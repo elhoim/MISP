@@ -35,6 +35,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("clover", help="clover.xml from the PHPUnit run")
     ap.add_argument("merged", help="merged.json from merge_coverage.py")
+    ap.add_argument("--extra-clover", action="append", default=[],
+                    help="clover.xml of another PHPUnit run that counts as unit coverage")
     ap.add_argument("--json", dest="json_out", help="write the summary here")
     ap.add_argument("--min-union", type=float, default=None,
                     help="exit non-zero if union coverage is below this percentage")
@@ -44,6 +46,10 @@ def main() -> int:
     args = ap.parse_args()
 
     stmt, unit = load_clover(args.clover)
+    for path in args.extra_clover:
+        for target, extra in zip((stmt, unit), load_clover(path)):
+            for name, lines in extra.items():
+                target.setdefault(name, set()).update(lines)
     with open(args.merged) as handle:
         live = {path: set(lines) for path, lines in json.load(handle).items()}
 

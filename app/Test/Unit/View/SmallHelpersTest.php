@@ -44,7 +44,6 @@ require_once APP . 'View/Helper/OrgImgHelper.php';
 require_once APP . 'View/Helper/PivotHelper.php';
 require_once APP . 'View/Helper/ScopedCSSHelper.php';
 require_once APP . 'View/Helper/GenericPickerHelper.php';
-require_once APP . 'View/Helper/CommandHelper.php';
 require_once APP . 'Controller/Component/ACLComponent.php';
 require_once APP . 'View/Helper/AclHelper.php';
 
@@ -348,59 +347,6 @@ class SmallHelpersTest extends TestCase
         $helper = new GenericPickerHelper(self::$view);
 
         $this->assertSame('', $helper->build_template(['name' => 'no template here']));
-    }
-
-    // ============================================================= CommandHelper
-
-    public function testConvertQuotesRendersQuoteAndCodeBlocksAsDivAndPreTags(): void
-    {
-        $helper = new CommandHelper(self::$view);
-        $helper->Html = new FakeModel(['link' => function ($text, $url) {
-            return sprintf('<a href="%s">%s</a>', $url, $text);
-        }]);
-
-        $this->assertSame('<div class="quote">hello</div>', $helper->convertQuotes('[quote]hello[/quote]'));
-        $this->assertSame('<pre>some code</pre>', $helper->convertQuotes('[code]some code[/code]'));
-    }
-
-    public function testConvertQuotesBuildsEventAndThreadLinksFromTheNumericId(): void
-    {
-        // Needs a real base URL: MISP.baseurl unset means the fallback
-        // (rtrim(Router::url('/', true), '/')) resolves to a bare path,
-        // which filter_var(FILTER_VALIDATE_URL) correctly rejects as not a
-        // URL, so this must configure a scheme+host to reach the "well
-        // formed" branch at all.
-        Configure::write('MISP.baseurl', 'https://misp.test');
-        $helper = new CommandHelper(self::$view);
-        $helper->Html = new FakeModel(['link' => function ($text, $url) {
-            return sprintf('<a href="%s">%s</a>', $url, $text);
-        }]);
-
-        $this->assertSame('<a href="https://misp.test/events/view/123"> Event 123</a>', $helper->convertQuotes('[event]123[/event]'));
-        $this->assertSame('<a href="https://misp.test/threads/view/42"> Thread 42</a>', $helper->convertQuotes('[thread]42[/thread]'));
-
-        Configure::delete('MISP.baseurl');
-    }
-
-    public function testConvertQuotesFlagsANonNumericEventReferenceAsMalformed(): void
-    {
-        // SPECIFICATION: [event]/[thread] bodies must be numeric ids.
-        $helper = new CommandHelper(self::$view);
-        $helper->Html = new FakeModel(['link' => function ($text, $url) {
-            return sprintf('<a href="%s">%s</a>', $url, $text);
-        }]);
-
-        $this->assertSame('%MALFORMED URL%', $helper->convertQuotes('[event]not-a-number[/event]'));
-    }
-
-    public function testConvertQuotesReturnsAFixedMessageForUnbalancedTags(): void
-    {
-        $helper = new CommandHelper(self::$view);
-        $helper->Html = new FakeModel(['link' => function ($text, $url) {
-            return sprintf('<a href="%s">%s</a>', $url, $text);
-        }]);
-
-        $this->assertSame('Malformed syntax.', $helper->convertQuotes('[code]unterminated'));
     }
 
     // ================================================================ AclHelper

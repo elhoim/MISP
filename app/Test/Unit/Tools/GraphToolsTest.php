@@ -287,9 +287,9 @@ class GraphToolsTest extends TestCase
 
     public function testConstructForRefFetchesObjectReferenceByUuid(): void
     {
-        $refModel = new FakeModel();
+        $refModel = new FakeModel(['fetchObjectSimple' => [['Object' => ['id' => 5]]]]);
         $refModel->ObjectReference = new FakeModel([
-            'find' => [['ObjectReference' => ['id' => 40, 'uuid' => 'ref-uuid-40', 'relationship_type' => 'contains']]],
+            'find' => [['ObjectReference' => ['id' => 40, 'uuid' => 'ref-uuid-40', 'object_id' => 5, 'relationship_type' => 'contains']]],
         ]);
 
         $tool = new EventGraphTool();
@@ -297,6 +297,21 @@ class GraphToolsTest extends TestCase
         $result = $tool->get_reference_data('ref-uuid-40');
 
         $this->assertSame('contains', $result[0]['ObjectReference']['relationship_type']);
+    }
+
+    public function testGetReferenceDataThrowsNotFoundWhenTheObjectIsNotVisibleToTheUser(): void
+    {
+        // SPECIFICATION: a reference is only shown to who may see its object.
+        $refModel = new FakeModel(['fetchObjectSimple' => []]);
+        $refModel->ObjectReference = new FakeModel([
+            'find' => [['ObjectReference' => ['id' => 40, 'uuid' => 'ref-uuid-40', 'object_id' => 5]]],
+        ]);
+
+        $tool = new EventGraphTool();
+        $tool->construct_for_ref($refModel, ['id' => 1]);
+
+        $this->expectException(NotFoundException::class);
+        $tool->get_reference_data('ref-uuid-40');
     }
 
     public function testGetReferenceDataThrowsNotFoundWhenReferenceIsMissing(): void

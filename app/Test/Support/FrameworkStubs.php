@@ -138,7 +138,7 @@ class FrameworkStubs
             }');
         }
         if (!class_exists('Router', false)) {
-            eval('class Router { public static function url($u = null, $f = false) { return is_string($u) ? $u : "/"; } }');
+            eval('class Router { public static function url($u = null, $f = false) { return ($f ? "http://served-from.example.com" : "") . (is_string($u) ? $u : "/"); } }');
         }
         if (!class_exists('Hash', false)) {
             // Enough of Cake's Hash surface for constructors to run. Anything
@@ -217,6 +217,7 @@ class FrameworkStubs
         if (!class_exists('AuthComponent', false))          { eval('class AuthComponent extends Component { public static $sessionKey = "Auth.User"; }'); }
         if (!class_exists('SecurityComponent', false))      { eval('class SecurityComponent extends Component {}'); }
         if (!class_exists('PaginatorHelper', false))        { eval('class PaginatorHelper extends Helper {}'); }
+        if (!class_exists('FormHelper', false))             { eval('class FormHelper extends Helper {}'); }
         if (!class_exists('BaseAuthenticate', false))       { eval('class BaseAuthenticate { public function __construct($c = null, $s = []) {} }'); }
         if (!class_exists('AbstractPasswordHasher', false)) { eval('class AbstractPasswordHasher { public function __construct($c = []) {} }'); }
 

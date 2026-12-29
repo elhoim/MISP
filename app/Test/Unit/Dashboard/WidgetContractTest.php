@@ -5,6 +5,11 @@ use PHPUnit\Framework\TestCase;
 
 require_once APP . 'Test/Support/FakeModel.php';
 
+// Widgets call this one static method of the real User model.
+if (!class_exists('User', false)) {
+    eval('class User { public static function canSeeEmails($user) { return !empty($user["Role"]["perm_site_admin"]); } }');
+}
+
 /**
  * The contract every dashboard widget must satisfy.
  *
@@ -194,7 +199,11 @@ class WidgetContractTest extends TestCase
     protected function setUp(): void
     {
         ClassRegistry::reset();
-        ClassRegistry::$factory = static function ($name) { return new FakeModel(); };
+        // The evolution widgets build their SQL from the model's dialect.
+        $dialect = new FakeModel(['formatYearMonth' => 'month', 'fromUnixtime' => 'time']);
+        ClassRegistry::$factory = static function ($name) use ($dialect) {
+            return new FakeModel(['getSqlDialect' => $dialect]);
+        };
     }
 
     /**

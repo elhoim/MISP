@@ -25,14 +25,14 @@ CLOVER = textwrap.dedent("""\
 REPORT = str(Path(__file__).with_name("report.py"))
 
 
-def _run(tmp_path: Path, live_lines: list[int]) -> dict:
+def _run(tmp_path: Path, live_lines: list[int], *options: str) -> dict:
     clover = tmp_path / "clover.xml"
     clover.write_text(CLOVER)
     merged = tmp_path / "merged.json"
     merged.write_text(json.dumps({"Lib/Tools/A.php": live_lines}))
     summary = tmp_path / "summary.json"
     subprocess.run(
-        [sys.executable, REPORT, str(clover), str(merged), "--json", str(summary)],
+        [sys.executable, REPORT, str(clover), str(merged), "--json", str(summary), *options],
         capture_output=True, text=True, check=True,
     )
     return json.loads(summary.read_text())
@@ -55,6 +55,16 @@ def test_overlapping_line_counted_once(tmp_path: Path) -> None:
     assert s["live_pct"] == 50.0
     assert s["union_pct"] == 50.0, "an overlapping line must not be double-counted"
     assert s["both_lines"] == 1
+
+
+def test_extra_clover_counts_as_unit_coverage(tmp_path: Path) -> None:
+    # the second PHPUnit run covers line 2, and line 1 again.
+    extra = tmp_path / "extra.xml"
+    extra.write_text(CLOVER.replace('num="2" type="stmt" count="0"', 'num="2" type="stmt" count="3"'))
+    s = _run(tmp_path, [3], "--extra-clover", str(extra))
+    assert s["statements"] == 4
+    assert s["unit_pct"] == 50.0
+    assert s["union_pct"] == 75.0
 
 
 def test_live_lines_outside_the_statement_map_are_ignored(tmp_path: Path) -> None:
