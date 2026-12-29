@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Upstream's own tests: the files directly in app/Test. Every one of them
+  declares the stubs it needs, or loads real CakePHP classes, before it loads
+  the code under test. They run without Test/bootstrap.php, as upstream runs
+  them: the framework stubs of the unit suite would be declared first and
+  collide with the real classes (CakeObject, DboSource).
+
+  Run with:  ./Vendor/bin/phpunit -c phpunit-standalone.xml
+-->
+<phpunit colors="true"
+         convertDeprecationsToExceptions="false"
+         cacheResultFile="tmp/.phpunit-standalone.result.cache">
+  <testsuites>
+    <testsuite name="standalone">
+      <directory suffix="Test.php">Test</directory>
+      <exclude>Test/Unit</exclude>
+      <exclude>Test/Integration</exclude>
+    </testsuite>
+  </testsuites>
+  <coverage processUncoveredFiles="false">
+    <include>
+      <directory suffix=".php">Model</directory>
+      <directory suffix=".php">Controller</directory>
+      <directory suffix=".php">Lib</directory>
+      <directory suffix=".php">Console</directory>
+      <directory suffix=".php">Plugin</directory>
+      <directory suffix=".php">View</directory>
+    </include>
+    <exclude>
+      <directory>Lib/cakephp</directory>
+      <directory>Vendor</directory>
+      <directory>Plugin/DebugKit</directory>
+      <directory>Plugin/CakeResque</directory>
+    </exclude>
+  </coverage>
+</phpunit>
